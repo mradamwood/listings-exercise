@@ -1,19 +1,26 @@
 <script setup>
-import { ref } from 'vue';
-import { Head, router } from '@inertiajs/vue3';
+import { computed, ref } from 'vue';
+import { Head, router, usePage } from '@inertiajs/vue3';
 import AppLayout from '../../components/AppLayout.vue';
 import ListingCard from '../../components/ListingCard.vue';
 import ListingFilters from '../../components/ListingFilters.vue';
 import Pagination from '../../components/Pagination.vue';
+import SaveSearchButton from '../../components/SaveSearchButton.vue';
 
 const props = defineProps({
     listings: { type: Object, required: true },
     branches: { type: Array, required: true },
     propertyTypes: { type: Array, required: true },
     filters: { type: Object, required: true },
+    isSaved: { type: Boolean, required: true },
 });
 
 const processing = ref(false);
+
+// A rejected search (e.g. max price below min price) leaves the results as
+// they were, so say why rather than appear to ignore it.
+const page = usePage();
+const errors = computed(() => Object.values(page.props.errors ?? {}));
 
 // Seeded from the server so the filter form survives a refresh, a shared link
 // or the back button — the query string is the single source of truth.
@@ -21,6 +28,7 @@ const form = ref({
     property_type: props.filters.property_type ?? '',
     region: props.filters.region ?? '',
     min_bedrooms: props.filters.min_bedrooms ?? '',
+    min_price: props.filters.min_price ?? '',
     max_price: props.filters.max_price ?? '',
 });
 
@@ -42,7 +50,7 @@ function search() {
 }
 
 function reset() {
-    form.value = { property_type: '', region: '', min_bedrooms: '', max_price: '' };
+    form.value = { property_type: '', region: '', min_bedrooms: '', min_price: '', max_price: '' };
     search();
 }
 </script>
@@ -60,10 +68,18 @@ function reset() {
             @reset="reset"
         />
 
-        <p class="mb-4 text-sm text-slate-500" aria-live="polite">
-            <span v-if="processing">Loading…</span>
-            <span v-else>{{ listings.meta.total }} listing(s) found</span>
-        </p>
+        <ul v-if="errors.length" class="-mt-3 mb-6 text-sm text-red-600" role="alert">
+            <li v-for="error in errors" :key="error">{{ error }}</li>
+        </ul>
+
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <p class="text-sm text-slate-500" aria-live="polite">
+                <span v-if="processing">Loading…</span>
+                <span v-else>{{ listings.meta.total }} listing(s) found</span>
+            </p>
+
+            <SaveSearchButton :filters="filters" :is-saved="isSaved" />
+        </div>
 
         <div
             v-if="listings.data.length"

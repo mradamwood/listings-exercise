@@ -12,12 +12,19 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         // The demo user that the auth stub resolves every API request as.
-        User::factory()->create([
+        $demoUser = User::factory()->create([
             'name' => 'Demo User',
             'email' => 'demo@street.example',
         ]);
 
         $branches = Branch::factory(8)->create();
+
+        // A saved search made before the listings go live, so the demo user has
+        // alerts to look at, created by the real go-live path rather than faked.
+        $demoUser->savedSearches()->create([
+            'region' => $branches->first()->region,
+            'min_bedrooms' => 3,
+        ]);
 
         foreach ($branches as $branch) {
             Listing::factory(rand(18, 30))->live()->for($branch)->create();

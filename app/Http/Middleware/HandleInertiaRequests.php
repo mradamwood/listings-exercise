@@ -40,6 +40,9 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user' => $request->user()?->only('id', 'name', 'email'),
             ],
+            // For the unread badge in the nav. A closure, so the count is only
+            // queried when a page is actually rendered.
+            'unreadAlerts' => fn () => $request->user()?->alerts()->whereNull('read_at')->count() ?? 0,
         ];
     }
 }

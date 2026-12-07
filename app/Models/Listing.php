@@ -4,7 +4,10 @@ namespace App\Models;
 
 use App\Enums\ListingStatus;
 use App\Enums\PropertyType;
+use App\Observers\ListingObserver;
+use App\Support\SearchCriteria;
 use Database\Factories\ListingFactory;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -31,10 +34,18 @@ use Illuminate\Support\Carbon;
  * @property Carbon $updated_at
  * @property-read Branch $branch
  */
+#[ObservedBy(ListingObserver::class)]
 class Listing extends Model
 {
     /** @use HasFactory<ListingFactory> */
     use HasFactory;
+
+    /**
+     * The attributes search criteria are matched against (see scopeMatching()).
+     * Changing one on a live listing can make it match new saved searches.
+     * Keep in step with scopeMatching() and SavedSearch::scopeMatchingListing().
+     */
+    public const MATCHING_ATTRIBUTES = ['price', 'bedrooms', 'property_type', 'branch_id'];
 
     protected $fillable = [
         'branch_id',
@@ -81,5 +92,28 @@ class Listing extends Model
     public function scopeLive(Builder $query): void
     {
         $query->where('status', ListingStatus::Live);
+    }
+
+    /**
+     * Listings that meet the given search criteria. Unset criteria match
+     * anything; price and bedroom bounds are inclusive.
+     *
+     * SavedSearch::scopeMatchingListing() applies the same rules from the other
+     * side (which saved searches does this listing meet?). Keep the two in step;
+     * SearchMatchingTest checks they agree.
+     *
+     * @param  Builder<Listing>  $query
+     */
+    public function scopeMatching(Builder $query, SearchCriteria $criteria): void
+    {
+        $query
+            ->when($criteria->minPrice !== null, fn (Builder $q) => $q->where('price', '>=', $criteria->minPrice))
+            ->when($criteria->maxPrice !== null, fn (Builder $q) => $q->where('price', '<=', $criteria->maxPrice))
+            ->when($criteria->minBedrooms !== null, fn (Builder $q) => $q->where('bedrooms', '>=', $criteria->minBedrooms))
+            ->when($criteria->propertyType !== null, fn (Builder $q) => $q->where('property_type', $criteria->propertyType))
+            ->when($criteria->region !== null, fn (Builder $q) => $q->whereHas(
+                'branch',
+                fn (Builder $branch) => $branch->where('region', $criteria->region),
+            ));
     }
 }
