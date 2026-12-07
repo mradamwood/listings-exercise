@@ -145,6 +145,20 @@ class SavedSearchPageTest extends TestCase
             ->assertSessionHasErrors('max_price');
     }
 
+    /**
+     * Saved prices go into unsigned int columns, which MySQL would refuse a
+     * larger value for with a server error rather than a validation message.
+     */
+    public function test_store_rejects_a_price_above_the_limit(): void
+    {
+        $this->post('/saved-searches', ['max_price' => 100_000_001])
+            ->assertSessionHasErrors('max_price');
+        $this->post('/saved-searches', ['min_price' => 100_000_001])
+            ->assertSessionHasErrors('min_price');
+
+        $this->post('/saved-searches', ['max_price' => 100_000_000])->assertSessionHasNoErrors();
+    }
+
     public function test_store_rejects_a_region_we_have_no_branch_in(): void
     {
         $this->post('/saved-searches', ['region' => 'Atlantis'])

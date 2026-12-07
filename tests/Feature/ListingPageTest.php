@@ -64,8 +64,10 @@ class ListingPageTest extends TestCase
 
     public function test_index_rejects_a_min_price_above_the_max_price(): void
     {
-        $this->get('/?min_price=400000&max_price=300000')
-            ->assertSessionHasErrors('max_price');
+        $this->from('/')
+            ->get('/?min_price=400000&max_price=300000')
+            ->assertRedirect('/')
+            ->assertSessionHasErrors(['max_price' => "The max price can't be below the min price."]);
     }
 
     public function test_index_filters_by_region(): void
