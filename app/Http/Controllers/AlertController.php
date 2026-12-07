@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\PropertyType;
 use App\Http\Resources\AlertResource;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -11,7 +12,8 @@ use Inertia\Response;
 class AlertController extends Controller
 {
     /**
-     * Newest first. Viewing the page counts as reading every alert.
+     * Newest first. Viewing doesn't change anything: alerts stay new until the
+     * user marks them read.
      */
     public function index(Request $request): Response
     {
@@ -23,13 +25,19 @@ class AlertController extends Controller
             ->orderByDesc('id')
             ->paginate(20);
 
-        // The page's alerts are already loaded with their unread state, so the
-        // page can still highlight what's new while the stored state is updated.
-        $user->alerts()->whereNull('read_at')->update(['read_at' => now()]);
-
         return Inertia::render('Alerts/Index', [
             'alerts' => AlertResource::collection($alerts),
             'propertyTypes' => PropertyType::options(),
         ]);
+    }
+
+    /**
+     * Every unread alert, on every page, not only the ones on screen.
+     */
+    public function markAllRead(Request $request): RedirectResponse
+    {
+        $request->user()->alerts()->whereNull('read_at')->update(['read_at' => now()]);
+
+        return back();
     }
 }

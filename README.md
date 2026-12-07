@@ -81,7 +81,8 @@ Laravel + **Inertia** + Vue 3 + Tailwind — the same shape as our internal apps
 | GET    | `/saved-searches`    | `SavedSearches/Index` | The user's saved searches, each with its current match count. |
 | POST   | `/saved-searches`    | —                 | Save the current search (from the listings page). Idempotent. |
 | DELETE | `/saved-searches/{id}` | —               | Delete one of the user's saved searches.                    |
-| GET    | `/alerts`            | `Alerts/Index`    | The user's alerts, newest first. Viewing marks them read.   |
+| GET    | `/alerts`            | `Alerts/Index`    | The user's alerts, newest first.                           |
+| POST   | `/alerts/read`       | —                 | Mark all the user's alerts as read.                         |
 
 Filters live in the query string, so a search is shareable, bookmarkable and survives the back button. `pages/Listings/Index.vue` seeds its form from the `filters` prop and re-issues a `router.get` on submit.
 

@@ -10,3 +10,4 @@ Route::get('/listings/{listing}', [ListingController::class, 'show'])->name('lis
 
 Route::resource('saved-searches', SavedSearchController::class)->only(['index', 'store', 'destroy']);
 Route::get('/alerts', [AlertController::class, 'index'])->name('alerts.index');
+Route::post('/alerts/read', [AlertController::class, 'markAllRead'])->name('alerts.read');

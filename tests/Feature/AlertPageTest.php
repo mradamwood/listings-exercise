@@ -40,7 +40,7 @@ class AlertPageTest extends TestCase
             );
     }
 
-    public function test_viewing_alerts_shows_which_are_new_then_marks_them_read(): void
+    public function test_viewing_alerts_shows_which_are_new_without_marking_them_read(): void
     {
         $unread = Alert::factory()->for($this->me)->create();
         Alert::factory()->for($this->me)->read()->create(['created_at' => now()->subDay()]);
@@ -51,7 +51,21 @@ class AlertPageTest extends TestCase
                 ->where('alerts.data.1.is_new', false)
             );
 
-        $this->assertNotNull($unread->fresh()->read_at);
+        $this->assertNull($unread->fresh()->read_at);
+    }
+
+    public function test_mark_all_read_marks_every_one_of_my_alerts_read(): void
+    {
+        // More than a page, so it covers alerts not on screen too.
+        Alert::factory(25)->for($this->me)->create();
+        $theirs = Alert::factory()->for(User::factory())->create();
+
+        $this->from('/alerts')
+            ->post('/alerts/read')
+            ->assertRedirect('/alerts');
+
+        $this->assertSame(0, $this->me->alerts()->whereNull('read_at')->count());
+        $this->assertNull($theirs->fresh()->read_at);
     }
 
     public function test_the_unread_count_is_shared_with_every_page(): void

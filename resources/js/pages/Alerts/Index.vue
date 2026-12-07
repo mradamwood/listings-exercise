@@ -1,5 +1,6 @@
 <script setup>
-import { Head, Link } from '@inertiajs/vue3';
+import { computed } from 'vue';
+import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import AppLayout from '../../components/AppLayout.vue';
 import Pagination from '../../components/Pagination.vue';
 import { describeCriteria, formatDate, formatPrice } from '../../format';
@@ -8,12 +9,31 @@ defineProps({
     alerts: { type: Object, required: true },
     propertyTypes: { type: Array, required: true },
 });
+
+const page = usePage();
+
+// Across every page of alerts, not only this one.
+const unreadAlerts = computed(() => page.props.unreadAlerts ?? 0);
+
+function markAllRead() {
+    router.post('/alerts/read', {}, { preserveScroll: true });
+}
 </script>
 
 <template>
     <Head title="Alerts" />
 
     <AppLayout heading="Alerts" subheading="New properties that matched your saved searches.">
+        <div v-if="unreadAlerts" class="mb-4 flex justify-end">
+            <button
+                type="button"
+                class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:border-slate-900 hover:text-slate-900"
+                @click="markAllRead"
+            >
+                Mark all as read
+            </button>
+        </div>
+
         <ul v-if="alerts.data.length" class="space-y-3">
             <li
                 v-for="alert in alerts.data"
