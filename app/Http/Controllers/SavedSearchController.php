@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\PropertyType;
 use App\Http\Requests\StoreSavedSearchRequest;
 use App\Http\Resources\SavedSearchResource;
 use App\Models\SavedSearch;
@@ -20,6 +21,7 @@ class SavedSearchController extends Controller
 
         return Inertia::render('SavedSearches/Index', [
             'savedSearches' => SavedSearchResource::collection($savedSearches),
+            'propertyTypes' => PropertyType::options(),
         ]);
     }
 

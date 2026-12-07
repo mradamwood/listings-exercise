@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\PropertyType;
 use App\Http\Resources\AlertResource;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -28,6 +29,7 @@ class AlertController extends Controller
 
         return Inertia::render('Alerts/Index', [
             'alerts' => AlertResource::collection($alerts),
+            'propertyTypes' => PropertyType::options(),
         ]);
     }
 }

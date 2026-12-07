@@ -5,14 +5,15 @@ namespace Database\Seeders;
 use App\Models\Branch;
 use App\Models\Listing;
 use App\Models\User;
+use App\Services\SavedSearchAlerts;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
 {
-    public function run(): void
+    public function run(SavedSearchAlerts $alerts): void
     {
         // The demo user that the auth stub resolves every API request as.
-        User::factory()->create([
+        $demoUser = User::factory()->create([
             'name' => 'Demo User',
             'email' => 'demo@street.example',
         ]);
@@ -25,5 +26,15 @@ class DatabaseSeeder extends Seeder
             Listing::factory(rand(4, 8))->sold()->for($branch)->create();
             Listing::factory(rand(2, 5))->for($branch)->create(); // drafts
         }
+
+        // A saved search with a backfill, so the demo user has some alerts to look
+        // at straight away. Saved after the listings exist, as a real one would be.
+        // Region only, over 30 days: the seeded live dates are spread over three
+        // months, so a narrower search can easily backfill nothing.
+        $savedSearch = $demoUser->savedSearches()->create([
+            'region' => $branches->first()->region,
+            'backfill_days' => 30,
+        ]);
+        $alerts->backfill($savedSearch);
     }
 }

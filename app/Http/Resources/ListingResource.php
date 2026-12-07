@@ -28,6 +28,7 @@ class ListingResource extends JsonResource
             'property_type' => $this->property_type->value,
             'property_type_label' => $this->property_type->label(),
             'status' => $this->status->value,
+            'status_label' => $this->status->label(),
             'listed_at' => $this->listed_at?->toIso8601String(),
             'branch' => new BranchResource($this->branch),
         ];
