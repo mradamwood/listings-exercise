@@ -4,8 +4,10 @@ namespace App\Models;
 
 use App\Enums\ListingStatus;
 use App\Enums\PropertyType;
+use App\Observers\ListingObserver;
 use App\Support\SearchCriteria;
 use Database\Factories\ListingFactory;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -32,6 +34,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon $updated_at
  * @property-read Branch $branch
  */
+#[ObservedBy(ListingObserver::class)]
 class Listing extends Model
 {
     /** @use HasFactory<ListingFactory> */
@@ -87,6 +90,10 @@ class Listing extends Model
     /**
      * Listings that meet the given search criteria. Unset criteria match
      * anything; price and bedroom bounds are inclusive.
+     *
+     * SavedSearch::scopeMatchingListing() applies the same rules from the other
+     * side (which saved searches does this listing meet?). Keep the two in step;
+     * SearchMatchingTest checks they agree.
      *
      * @param  Builder<Listing>  $query
      */

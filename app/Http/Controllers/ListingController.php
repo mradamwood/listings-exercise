@@ -9,6 +9,7 @@ use App\Http\Resources\BranchResource;
 use App\Http\Resources\ListingResource;
 use App\Models\Branch;
 use App\Models\Listing;
+use App\Models\SavedSearch;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -36,6 +37,7 @@ class ListingController extends Controller
             'branches' => BranchResource::collection(Branch::query()->orderBy('name')->get()),
             'propertyTypes' => PropertyType::options(),
             'filters' => $request->only('property_type', 'min_price', 'max_price', 'min_bedrooms', 'region'),
+            'backfillOptions' => SavedSearch::BACKFILL_DAYS,
         ]);
     }
 
