@@ -19,7 +19,6 @@ use Illuminate\Support\Carbon;
  * @property int|null $min_bedrooms
  * @property PropertyType|null $property_type
  * @property string|null $region
- * @property int|null $backfill_days
  * @property Carbon $created_at
  * @property Carbon $updated_at
  * @property-read User $user
@@ -29,20 +28,12 @@ class SavedSearch extends Model
     /** @use HasFactory<SavedSearchFactory> */
     use HasFactory;
 
-    /**
-     * The "also alert me about listings from the last N days" choices offered
-     * when saving a search. Short and fixed, so saving a search can't flood
-     * anyone with alerts.
-     */
-    public const BACKFILL_DAYS = [7, 14, 30];
-
     protected $fillable = [
         'min_price',
         'max_price',
         'min_bedrooms',
         'property_type',
         'region',
-        'backfill_days',
     ];
 
     /**
@@ -55,7 +46,6 @@ class SavedSearch extends Model
             'max_price' => 'integer',
             'min_bedrooms' => 'integer',
             'property_type' => PropertyType::class,
-            'backfill_days' => 'integer',
         ];
     }
 

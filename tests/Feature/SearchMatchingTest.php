@@ -12,7 +12,7 @@ use Tests\TestCase;
 
 /**
  * What counts as a match. Matching runs in two directions — listings for a
- * search (the listings page, backfill) and searches for a listing (going
+ * search (the listings page, a saved search's current matches) and searches for a listing (going
  * live) — so every case is checked both ways to keep them in agreement.
  */
 class SearchMatchingTest extends TestCase

@@ -3,7 +3,6 @@
 namespace App\Http\Requests;
 
 use App\Http\Requests\Concerns\ValidatesSearchCriteria;
-use App\Models\SavedSearch;
 use App\Support\SearchCriteria;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -29,10 +28,7 @@ class StoreSavedSearchRequest extends FormRequest
         // its region must be one we actually have, not free text.
         $rules['region'][] = Rule::exists('branches', 'region');
 
-        return [
-            ...$rules,
-            'backfill_days' => ['nullable', 'integer', Rule::in(SavedSearch::BACKFILL_DAYS)],
-        ];
+        return $rules;
     }
 
     /**

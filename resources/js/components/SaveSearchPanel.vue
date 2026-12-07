@@ -8,7 +8,6 @@ const props = defineProps({
     // so what's saved is exactly the search whose results are on screen.
     filters: { type: Object, required: true },
     propertyTypes: { type: Array, required: true },
-    backfillOptions: { type: Array, required: true },
 });
 
 const criteria = computed(() =>
@@ -19,43 +18,23 @@ const criteria = computed(() =>
 
 const hasCriteria = computed(() => Object.keys(criteria.value).length > 0);
 
-const form = useForm({ backfill_days: '' });
+const form = useForm({});
 
 function save() {
-    form
-        .transform((data) => ({
-            ...criteria.value,
-            backfill_days: data.backfill_days || null,
-        }))
-        .post('/saved-searches');
+    form.transform(() => criteria.value).post('/saved-searches');
 }
 </script>
 
 <template>
     <section class="mb-6 rounded-xl border border-slate-200 bg-white p-4">
         <template v-if="hasCriteria">
-            <form class="flex flex-wrap items-end gap-3" @submit.prevent="save">
+            <form class="flex flex-wrap items-center gap-3" @submit.prevent="save">
                 <div class="mr-auto">
                     <h2 class="text-sm font-semibold">Get alerts for this search</h2>
                     <p class="mt-0.5 text-sm text-slate-500">
-                        {{ describeCriteria(criteria, propertyTypes) }}
+                        {{ describeCriteria(criteria, propertyTypes) }}. We'll alert you when a new
+                        property matches.
                     </p>
-                </div>
-
-                <div class="flex flex-col gap-1">
-                    <label for="backfill_days" class="text-xs font-medium text-slate-600">
-                        Alert me about
-                    </label>
-                    <select
-                        id="backfill_days"
-                        v-model="form.backfill_days"
-                        class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900"
-                    >
-                        <option value="">New listings only</option>
-                        <option v-for="days in backfillOptions" :key="days" :value="days">
-                            New listings, plus the last {{ days }} days
-                        </option>
-                    </select>
                 </div>
 
                 <button

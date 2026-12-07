@@ -45,6 +45,21 @@ class SavedSearchPageTest extends TestCase
             );
     }
 
+    public function test_index_shows_how_many_live_listings_currently_match_each_search(): void
+    {
+        $leeds = Branch::factory()->create(['region' => 'Leeds']);
+        Listing::factory(2)->live()->for($this->manchester)->create();
+        Listing::factory()->sold()->for($this->manchester)->create();
+        Listing::factory()->live()->for($leeds)->create();
+
+        SavedSearch::factory()->for($this->me)->create(['region' => 'Manchester']);
+
+        $this->get('/saved-searches')
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('savedSearches.0.current_matches', 2)
+            );
+    }
+
     public function test_store_saves_the_criteria_for_me(): void
     {
         $this->post('/saved-searches', [
@@ -62,7 +77,6 @@ class SavedSearchPageTest extends TestCase
         $this->assertSame(2, $search->min_bedrooms);
         $this->assertSame(PropertyType::Flat, $search->property_type);
         $this->assertSame('Manchester', $search->region);
-        $this->assertNull($search->backfill_days);
     }
 
     public function test_store_treats_blank_criteria_as_not_set(): void
@@ -98,44 +112,17 @@ class SavedSearchPageTest extends TestCase
             ->assertSessionHasErrors('region');
     }
 
-    public function test_store_rejects_a_backfill_window_we_do_not_offer(): void
-    {
-        $this->post('/saved-searches', ['region' => 'Manchester', 'backfill_days' => 365])
-            ->assertSessionHasErrors('backfill_days');
-    }
-
-    public function test_store_without_backfill_alerts_only_on_future_listings(): void
+    /**
+     * Alerts are for listings going live from now on. What's already on the
+     * market is shown as the search's current matches instead.
+     */
+    public function test_saving_a_search_does_not_alert_on_listings_already_live(): void
     {
         Listing::factory()->live()->for($this->manchester)->create(['listed_at' => now()->subDay()]);
 
         $this->post('/saved-searches', ['region' => 'Manchester']);
 
         $this->assertSame(0, Alert::query()->count());
-    }
-
-    public function test_store_with_backfill_alerts_on_matching_listings_within_the_window(): void
-    {
-        $recent = Listing::factory()->live()->for($this->manchester)->create(['listed_at' => now()->subDays(6)]);
-        Listing::factory()->live()->for($this->manchester)->create(['listed_at' => now()->subDays(8)]);
-        Listing::factory()->live()->for(Branch::factory()->create(['region' => 'Leeds']))
-            ->create(['listed_at' => now()->subDay()]);
-        Listing::factory()->sold()->for($this->manchester)->create(['listed_at' => now()->subDay()]);
-
-        $this->post('/saved-searches', ['region' => 'Manchester', 'backfill_days' => 7]);
-
-        $alert = Alert::query()->sole();
-        $this->assertSame($recent->id, $alert->listing_id);
-        $this->assertSame($this->me->id, $alert->user_id);
-    }
-
-    public function test_backfill_does_not_repeat_an_alert_i_already_have(): void
-    {
-        $listing = Listing::factory()->live()->for($this->manchester)->create(['listed_at' => now()->subDay()]);
-        Alert::factory()->for($this->me)->for($listing)->create();
-
-        $this->post('/saved-searches', ['region' => 'Manchester', 'backfill_days' => 7]);
-
-        $this->assertSame(1, Alert::query()->count());
     }
 
     public function test_destroy_deletes_my_saved_search_but_keeps_its_alerts(): void

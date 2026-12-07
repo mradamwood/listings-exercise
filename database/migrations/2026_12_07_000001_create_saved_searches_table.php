@@ -20,10 +20,6 @@ return new class extends Migration
             $table->string('property_type')->nullable();
             $table->string('region')->nullable();
 
-            // How far back the user asked to be alerted about when saving; null
-            // means "new listings only". Kept as a record of what they chose.
-            $table->unsignedTinyInteger('backfill_days')->nullable();
-
             $table->timestamps();
 
             $table->index('user_id');

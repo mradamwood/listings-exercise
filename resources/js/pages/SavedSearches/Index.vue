@@ -22,7 +22,7 @@ function remove(search) {
 
     <AppLayout
         heading="Saved searches"
-        subheading="We'll alert you once when a new property matches any of these."
+        subheading="We'll alert you once about each new property that matches any of these."
     >
         <ul v-if="savedSearches.length" class="space-y-3">
             <li
@@ -34,17 +34,16 @@ function remove(search) {
                     <p class="font-medium">{{ describeCriteria(search.filters, propertyTypes) }}</p>
                     <p class="mt-0.5 text-sm text-slate-500">
                         Saved {{ formatDate(search.created_at) }}
-                        <template v-if="search.backfill_days">
-                            &middot; included listings from the {{ search.backfill_days }} days before
-                        </template>
                     </p>
                 </div>
 
+                <!-- Alerts only cover new listings; this is how you see what's already on the market. -->
                 <Link
                     :href="matchesUrl(search)"
                     class="text-sm text-slate-500 underline-offset-2 hover:text-slate-900 hover:underline"
                 >
-                    See current matches
+                    {{ search.current_matches }}
+                    {{ search.current_matches === 1 ? 'property matches' : 'properties match' }} now
                 </Link>
 
                 <button

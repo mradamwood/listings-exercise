@@ -12,7 +12,6 @@ const props = defineProps({
     branches: { type: Array, required: true },
     propertyTypes: { type: Array, required: true },
     filters: { type: Object, required: true },
-    backfillOptions: { type: Array, required: true },
 });
 
 const processing = ref(false);
@@ -66,7 +65,6 @@ function reset() {
         <SaveSearchPanel
             :filters="filters"
             :property-types="propertyTypes"
-            :backfill-options="backfillOptions"
         />
 
         <p class="mb-4 text-sm text-slate-500" aria-live="polite">

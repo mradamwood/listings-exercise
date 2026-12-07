@@ -28,7 +28,6 @@ class SavedSearchFactory extends Factory
             'min_bedrooms' => null,
             'property_type' => null,
             'region' => null,
-            'backfill_days' => null,
         ];
     }
 }
