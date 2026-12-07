@@ -60,15 +60,15 @@ class SavedSearchPageTest extends TestCase
             );
     }
 
-    public function test_store_saves_the_criteria_for_me(): void
+    public function test_store_saves_the_criteria_for_me_and_returns_to_the_listings(): void
     {
-        $this->post('/saved-searches', [
+        $this->from('/?region=Manchester')->post('/saved-searches', [
             'min_price' => '200000',
             'max_price' => '300000',
             'min_bedrooms' => '2',
             'property_type' => 'flat',
             'region' => 'Manchester',
-        ])->assertRedirect('/saved-searches');
+        ])->assertRedirect('/?region=Manchester');
 
         $search = SavedSearch::query()->sole();
         $this->assertSame($this->me->id, $search->user_id);
@@ -87,14 +87,53 @@ class SavedSearchPageTest extends TestCase
             'min_bedrooms' => '',
             'property_type' => '',
             'region' => '',
-        ])->assertRedirect('/saved-searches');
+        ]);
 
         $this->assertSame(['max_price' => 300_000], SavedSearch::query()->sole()->criteria()->toArray());
+    }
+
+    public function test_saving_a_search_i_already_have_does_not_duplicate_it(): void
+    {
+        $this->post('/saved-searches', ['region' => 'Manchester', 'max_price' => '300000']);
+        $this->post('/saved-searches', ['max_price' => '300000', 'region' => 'Manchester', 'min_bedrooms' => '']);
+
+        $this->assertSame(1, SavedSearch::query()->count());
+    }
+
+    /**
+     * Same region, but one also sets a price: two different searches.
+     */
+    public function test_a_search_with_more_criteria_is_a_different_search(): void
+    {
+        $this->post('/saved-searches', ['region' => 'Manchester']);
+        $this->post('/saved-searches', ['region' => 'Manchester', 'max_price' => '300000']);
+
+        $this->assertSame(2, SavedSearch::query()->count());
+    }
+
+    public function test_someone_elses_identical_search_does_not_stop_me_saving_mine(): void
+    {
+        SavedSearch::factory()->for(User::factory())->create(['region' => 'Manchester']);
+
+        $this->post('/saved-searches', ['region' => 'Manchester']);
+
+        $this->assertSame(1, $this->me->savedSearches()->count());
     }
 
     public function test_store_requires_at_least_one_criterion(): void
     {
         $this->post('/saved-searches', ['region' => ''])
+            ->assertSessionHasErrors('criteria');
+
+        $this->assertSame(0, SavedSearch::query()->count());
+    }
+
+    /**
+     * "0+ beds" on its own would match, and alert on, every new listing.
+     */
+    public function test_store_does_not_count_a_minimum_of_zero_as_a_criterion(): void
+    {
+        $this->post('/saved-searches', ['min_bedrooms' => 0, 'min_price' => 0])
             ->assertSessionHasErrors('criteria');
 
         $this->assertSame(0, SavedSearch::query()->count());

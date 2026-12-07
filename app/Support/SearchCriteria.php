@@ -35,9 +35,9 @@ final readonly class SearchCriteria
         $propertyType = $value('property_type');
 
         return new self(
-            minPrice: self::toInt($value('min_price')),
+            minPrice: self::toMinimum($value('min_price')),
             maxPrice: self::toInt($value('max_price')),
-            minBedrooms: self::toInt($value('min_bedrooms')),
+            minBedrooms: self::toMinimum($value('min_bedrooms')),
             propertyType: $propertyType instanceof PropertyType || $propertyType === null
                 ? $propertyType
                 : PropertyType::from((string) $propertyType),
@@ -69,5 +69,17 @@ final readonly class SearchCriteria
     private static function toInt(mixed $value): ?int
     {
         return $value === null ? null : (int) $value;
+    }
+
+    /**
+     * A minimum of zero excludes nothing, so it counts as not set. Otherwise a
+     * saved search of just "0+ beds" would pass the at-least-one-criterion rule
+     * while matching, and alerting on, every listing.
+     */
+    private static function toMinimum(mixed $value): ?int
+    {
+        $int = self::toInt($value);
+
+        return $int === 0 ? null : $int;
     }
 }

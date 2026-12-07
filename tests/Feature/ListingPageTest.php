@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use App\Enums\PropertyType;
 use App\Models\Branch;
 use App\Models\Listing;
+use App\Models\SavedSearch;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -173,6 +175,35 @@ class ListingPageTest extends TestCase
             'under offer' => ['underOffer'],
             'sold' => ['sold'],
         ];
+    }
+
+    /**
+     * The "Save this search" button shows "Saved" instead when the user already
+     * has this exact search. Blank values and a minimum of 0 don't change which
+     * search it is.
+     */
+    public function test_index_says_whether_i_have_already_saved_this_search(): void
+    {
+        $me = User::factory()->create(); // the auth stub's user: the first created
+        Branch::factory()->create(['region' => 'Leeds']);
+        SavedSearch::factory()->for($me)->create(['region' => 'Leeds', 'max_price' => 300_000]);
+
+        $isSaved = fn (string $url) => $this->get($url)->viewData('page')['props']['isSaved'];
+
+        $this->assertTrue($isSaved('/?region=Leeds&max_price=300000'));
+        $this->assertTrue($isSaved('/?max_price=300000&region=Leeds&min_bedrooms=0&property_type='));
+        $this->assertFalse($isSaved('/?region=Leeds'), 'Fewer criteria is a different search.');
+        $this->assertFalse($isSaved('/?region=Leeds&max_price=300000&min_bedrooms=2'), 'More criteria too.');
+        $this->assertFalse($isSaved('/'), 'No search, nothing to have saved.');
+    }
+
+    public function test_index_does_not_count_someone_elses_saved_search_as_mine(): void
+    {
+        User::factory()->create(); // the auth stub's user
+        SavedSearch::factory()->for(User::factory())->create(['region' => 'Leeds']);
+
+        $this->get('/?region=Leeds')
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('isSaved', false));
     }
 
     public function test_the_demo_user_is_shared_with_every_page(): void

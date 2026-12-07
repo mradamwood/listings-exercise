@@ -21,7 +21,8 @@ class ListingController extends Controller
     {
         // The filters are applied by a scope shared with saved searches, so an
         // alert always means "this would have shown up in your search".
-        $query = Listing::query()->live()->matching($request->criteria());
+        $criteria = $request->criteria();
+        $query = Listing::query()->live()->matching($criteria);
 
         // `id` is a tiebreaker: without it, listings sharing a `listed_at` can be
         // ordered differently between page requests, which duplicates or skips
@@ -36,6 +37,10 @@ class ListingController extends Controller
             'branches' => BranchResource::collection(Branch::query()->orderBy('name')->get()),
             'propertyTypes' => PropertyType::options(),
             'filters' => $request->only('property_type', 'min_price', 'max_price', 'min_bedrooms', 'region'),
+            // Whether the user has already saved this exact search, so the page can
+            // say so instead of offering to save it again.
+            'isSaved' => ! $criteria->isEmpty()
+                && (bool) $request->user()?->savedSearches()->withCriteria($criteria)->exists(),
         ]);
     }
 

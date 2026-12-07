@@ -69,6 +69,28 @@ class SavedSearch extends Model
     }
 
     /**
+     * Saved searches with exactly these criteria: every criterion equal, and
+     * the ones not set also not set. Used to stop the same search being saved
+     * twice.
+     *
+     * @param  Builder<SavedSearch>  $query
+     */
+    public function scopeWithCriteria(Builder $query, SearchCriteria $criteria): void
+    {
+        $columns = [
+            'min_price' => $criteria->minPrice,
+            'max_price' => $criteria->maxPrice,
+            'min_bedrooms' => $criteria->minBedrooms,
+            'property_type' => $criteria->propertyType?->value,
+            'region' => $criteria->region,
+        ];
+
+        foreach ($columns as $column => $value) {
+            $value === null ? $query->whereNull($column) : $query->where($column, $value);
+        }
+    }
+
+    /**
      * Saved searches the given listing meets: the same rules as
      * Listing::scopeMatching(), applied from the listing's side, so matching a
      * new listing is one query however many searches there are.

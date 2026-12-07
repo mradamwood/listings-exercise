@@ -39,13 +39,22 @@ class SavedSearchController extends Controller
 
     /**
      * Searches are saved from the listings page, so the criteria are whatever
-     * the user is currently looking at.
+     * the user is currently looking at. Saving one they already have changes
+     * nothing. Back to the listings, where the button now shows it's saved.
+     *
+     * The duplicate check is in code, not a unique index: the criteria columns
+     * are nullable, and a unique index treats every NULL as distinct.
      */
     public function store(StoreSavedSearchRequest $request): RedirectResponse
     {
-        $request->user()->savedSearches()->create($request->criteria()->toArray());
+        $criteria = $request->criteria();
+        $user = $request->user();
 
-        return to_route('saved-searches.index');
+        if (! $user->savedSearches()->withCriteria($criteria)->exists()) {
+            $user->savedSearches()->create($criteria->toArray());
+        }
+
+        return back();
     }
 
     public function destroy(SavedSearch $savedSearch): RedirectResponse
