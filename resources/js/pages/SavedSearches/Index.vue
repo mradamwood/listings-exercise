@@ -62,7 +62,7 @@ function remove(search) {
         >
             <p>You haven't saved any searches yet.</p>
             <Link href="/" class="mt-2 inline-block text-sm text-slate-900 underline underline-offset-2">
-                Search properties, then choose "Save search"
+                Search properties, then choose "Save this search"
             </Link>
         </div>
     </AppLayout>

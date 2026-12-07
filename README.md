@@ -34,11 +34,12 @@ Then open <http://127.0.0.1:8000>.
 
 ```bash
 php artisan test              # PHPUnit feature/unit tests
+npm test                      # Front-end tests (Vitest)
 vendor/bin/pint --test        # Code style (Laravel Pint)
 vendor/bin/phpstan analyse    # Static analysis (Larastan, level 5)
 ```
 
-All three run in CI (`.github/workflows/ci.yml`) on push and pull request, and all pass on a fresh clone.
+All four run in CI (`.github/workflows/ci.yml`) on push and pull request, and all pass on a fresh clone.
 
 ## How it's laid out
 
@@ -77,6 +78,10 @@ Laravel + **Inertia** + Vue 3 + Tailwind — the same shape as our internal apps
 | ------ | -------------------- | ----------------- | ---------------------------------------------------------- |
 | GET    | `/`                  | `Listings/Index`  | Live listings, paginated. Filters: `property_type`, `max_price`, `min_bedrooms`, `region`, `per_page`. |
 | GET    | `/listings/{listing}`| `Listings/Show`   | A single live listing. Non-live listings 404.              |
+| GET    | `/saved-searches`    | `SavedSearches/Index` | The user's saved searches, each with its current match count. |
+| POST   | `/saved-searches`    | —                 | Save the current search (from the listings page). Idempotent. |
+| DELETE | `/saved-searches/{id}` | —               | Delete one of the user's saved searches.                    |
+| GET    | `/alerts`            | `Alerts/Index`    | The user's alerts, newest first. Viewing marks them read.   |
 
 Filters live in the query string, so a search is shareable, bookmarkable and survives the back button. `pages/Listings/Index.vue` seeds its form from the `filters` prop and re-issues a `router.get` on submit.
 

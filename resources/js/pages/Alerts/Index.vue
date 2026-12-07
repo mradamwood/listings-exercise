@@ -16,8 +16,9 @@ defineProps({
     <AppLayout heading="Alerts" subheading="New properties that matched your saved searches.">
         <!-- Exercise note for reviewers: remove with real delivery. See NOTES.md. -->
         <p class="mb-6 rounded-lg border border-amber-200 bg-amber-50 px-5 py-4 text-sm text-amber-800">
-            This page shows the stored alert records. Each one is created the moment a matching
-            property goes live. Email delivery isn't built; see NOTES.md.
+            This page shows the stored alert records. Each one is created the moment a property
+            goes live, or changes, so that it matches one of your searches. Email delivery isn't
+            built; see NOTES.md.
         </p>
 
         <ul v-if="alerts.data.length" class="space-y-3">

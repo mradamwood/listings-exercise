@@ -47,6 +47,12 @@ class StoreSavedSearchRequest extends FormRequest
         ];
     }
 
+    /**
+     * Read from all input rather than validated(): this is also called from the
+     * after() hook, where validated() would run validation again. It's safe:
+     * SearchCriteria only reads the five criteria keys, and the controller only
+     * calls it once validation has passed.
+     */
     public function criteria(): SearchCriteria
     {
         return SearchCriteria::fromArray($this->all());
