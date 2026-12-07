@@ -50,6 +50,22 @@ class ListingPageTest extends TestCase
             ->assertInertia(fn (AssertableInertia $page) => $page->has('listings.data', 1));
     }
 
+    public function test_index_filters_by_min_price(): void
+    {
+        Listing::factory()->live()->create(['price' => 200_000]);
+        Listing::factory()->live()->create(['price' => 500_000]);
+
+        $this->get('/?min_price=300000&per_page=100')
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page->has('listings.data', 1));
+    }
+
+    public function test_index_rejects_a_min_price_above_the_max_price(): void
+    {
+        $this->get('/?min_price=400000&max_price=300000')
+            ->assertSessionHasErrors('max_price');
+    }
+
     public function test_index_filters_by_region(): void
     {
         $wanted = Branch::factory()->create(['region' => 'Manchester']);

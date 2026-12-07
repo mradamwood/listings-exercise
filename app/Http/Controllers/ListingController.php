@@ -19,26 +19,9 @@ class ListingController extends Controller
      */
     public function index(ListingIndexRequest $request): Response
     {
-        $query = Listing::query()->live();
-
-        if ($request->filled('property_type')) {
-            $query->where('property_type', $request->string('property_type'));
-        }
-
-        if ($request->filled('max_price')) {
-            $query->where('price', '<=', $request->integer('max_price'));
-        }
-
-        if ($request->filled('min_bedrooms')) {
-            $query->where('bedrooms', '>=', $request->integer('min_bedrooms'));
-        }
-
-        if ($request->filled('region')) {
-            $region = $request->string('region');
-            $query->whereHas('branch', function ($branchQuery) use ($region) {
-                $branchQuery->where('region', $region);
-            });
-        }
+        // The filters are applied by a scope shared with saved searches, so an
+        // alert always means "this would have shown up in your search".
+        $query = Listing::query()->live()->matching($request->criteria());
 
         // `id` is a tiebreaker: without it, listings sharing a `listed_at` can be
         // ordered differently between page requests, which duplicates or skips
@@ -52,7 +35,7 @@ class ListingController extends Controller
             'listings' => ListingResource::collection($listings),
             'branches' => BranchResource::collection(Branch::query()->orderBy('name')->get()),
             'propertyTypes' => PropertyType::options(),
-            'filters' => $request->only('property_type', 'max_price', 'min_bedrooms', 'region'),
+            'filters' => $request->only('property_type', 'min_price', 'max_price', 'min_bedrooms', 'region'),
         ]);
     }
 
