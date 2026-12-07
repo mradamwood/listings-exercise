@@ -51,6 +51,9 @@ class SavedSearchAlerts
             ->values()
             ->all();
 
+        // On MySQL, INSERT IGNORE also downgrades errors other than duplicates
+        // (a missing foreign key, say) to warnings. These rows are built from
+        // IDs just read from the database, so that can't realistically happen.
         return $rows === [] ? 0 : Alert::query()->insertOrIgnore($rows);
     }
 }
