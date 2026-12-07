@@ -40,6 +40,13 @@ class Listing extends Model
     /** @use HasFactory<ListingFactory> */
     use HasFactory;
 
+    /**
+     * The attributes search criteria are matched against (see scopeMatching()).
+     * Changing one on a live listing can make it match new saved searches.
+     * Keep in step with scopeMatching() and SavedSearch::scopeMatchingListing().
+     */
+    public const MATCHING_ATTRIBUTES = ['price', 'bedrooms', 'property_type', 'branch_id'];
+
     protected $fillable = [
         'branch_id',
         'reference',

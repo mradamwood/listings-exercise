@@ -77,12 +77,73 @@ class SavedSearchAlertsTest extends TestCase
     }
 
     /**
-     * A listing that was already live, edited so it now fits a search (here, a
-     * price drop), is not new. Alerting on it would be a price-drop feature.
+     * To a buyer whose budget it has just dropped into, it's as good as new.
      */
-    public function test_editing_an_already_live_listing_creates_no_alert(): void
+    public function test_a_price_drop_that_brings_a_live_listing_into_a_search_creates_an_alert(): void
     {
         $listing = Listing::factory()->live()->for($this->manchester)->create(['price' => 400_000]);
+        $search = $this->searchFor($this->buyer, ['max_price' => 300_000]);
+
+        $listing->update(['price' => 290_000]);
+
+        $alert = Alert::query()->sole();
+        $this->assertSame($listing->id, $alert->listing_id);
+        $this->assertSame($search->id, $alert->saved_search_id);
+    }
+
+    public function test_a_price_change_does_not_alert_someone_already_told_about_the_listing(): void
+    {
+        $this->searchFor($this->buyer, ['region' => 'Manchester']);
+        $listing = Listing::factory()->live()->for($this->manchester)->create(['price' => 400_000]);
+
+        $listing->update(['price' => 380_000]);
+        $listing->update(['price' => 390_000]);
+
+        $this->assertSame(1, Alert::query()->count());
+    }
+
+    public function test_a_price_change_that_still_does_not_match_creates_no_alert(): void
+    {
+        $listing = Listing::factory()->live()->for($this->manchester)->create(['price' => 500_000]);
+        $this->searchFor($this->buyer, ['max_price' => 300_000]);
+
+        $listing->update(['price' => 450_000]);
+
+        $this->assertSame(0, Alert::query()->count());
+    }
+
+    /**
+     * The buyer saved the search after the listing went live, so they weren't
+     * alerted; an edit that can't change what it matches mustn't alert either.
+     */
+    public function test_editing_a_detail_searches_do_not_match_on_creates_no_alert(): void
+    {
+        $listing = Listing::factory()->live()->for($this->manchester)->create();
+        $this->searchFor($this->buyer, ['region' => 'Manchester']);
+
+        $listing->update(['address_line_1' => '1 New Street']);
+
+        $this->assertSame(0, Alert::query()->count());
+    }
+
+    /**
+     * Matching reads the branch's region, which must be the new branch's, not
+     * one cached on the model before the move.
+     */
+    public function test_a_live_listing_moving_into_a_searched_region_creates_an_alert(): void
+    {
+        $listing = Listing::factory()->live()->for(Branch::factory()->create(['region' => 'Leeds']))->create();
+        $listing->load('branch');
+        $this->searchFor($this->buyer, ['region' => 'Manchester']);
+
+        $listing->update(['branch_id' => $this->manchester->id]);
+
+        $this->assertSame(1, Alert::query()->count());
+    }
+
+    public function test_a_price_drop_on_a_listing_that_is_not_live_creates_no_alert(): void
+    {
+        $listing = Listing::factory()->underOffer()->for($this->manchester)->create(['price' => 400_000]);
         $this->searchFor($this->buyer, ['max_price' => 300_000]);
 
         $listing->update(['price' => 290_000]);
