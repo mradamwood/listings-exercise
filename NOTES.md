@@ -21,4 +21,5 @@
 - **Each change scans every saved search:** "range or NULL" conditions index poorly. Fine for thousands. Beyond that: pre-filter on indexed region/type, then queue and chunk the work.
 - **Bulk `Listing::query()->update()` fires no model events**, so it creates no alerts. An explicit publish action fixes this.
 - **The saved searches page** runs one count query per search. Duplicate saves are blocked in code, not by a constraint, so two simultaneous saves could both get through.
+- **Adding a criterion touches about a dozen places**, and three must agree by hand: `Listing::scopeMatching()`, `SavedSearch::scopeMatchingListing()` and `scopeWithCriteria()`. `SearchMatchingTest` catches the first two drifting apart. With more criteria, I'd make each one a small class that applies itself in all three directions, so a new criterion is one class plus its column and form field.
 - **No guest handling:** Saved searches and Alerts assume a user, so they error on an unseeded database. With real auth they'd sit behind the `auth` middleware.
